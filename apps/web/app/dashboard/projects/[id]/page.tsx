@@ -1,0 +1,164 @@
+'use client';
+
+import { use } from 'react';
+import { ArrowLeft, Send, Archive } from 'lucide-react';
+import Link from 'next/link';
+import { Header } from '@/components/layout/Header';
+import { MilestoneTimeline } from '@/components/projects/MilestoneTimeline';
+import { StatusBadge, PriorityBadge } from '@/components/common/StatusBadge';
+import { VotePanel } from '@/components/committee/VotePanel';
+import { VoteResults } from '@/components/committee/VoteResults';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import { useProject, useSubmitProject } from '@/hooks/useProjects';
+import { useAuthStore } from '@/stores/authStore';
+import { formatDate, getInitials } from '@/lib/utils';
+import { COMMITTEE_LABELS, MODEL_LABELS, TRACK_LABELS } from '@/lib/constants';
+import type { Milestone } from '@ttmflow/shared';
+
+export default function ProjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const { data: project, isLoading } = useProject(id);
+  const { user } = useAuthStore();
+  const { mutate: submit, isPending: submitting } = useSubmitProject(id);
+
+  if (isLoading) return <LoadingSpinner />;
+  if (!project) return <div className="p-6 text-slate-500">Projet non trouvé.</div>;
+
+  const isOwner = user?.id === project.ownerId;
+  const isCommitteeMember = user?.role === 'COMMITTEE_MEMBER' || user?.role === 'ADMIN';
+
+  // Jalon actif (le courant du projet)
+  const activeMilestone: Milestone | undefined = project.milestones?.find(
+    (m: Milestone) => m.code === project.currentMilestone,
+  );
+
+  const canSubmit = isOwner && ['DRAFT', 'INPUTS_REQUESTED'].includes(project.status);
+  const canVote =
+    isCommitteeMember &&
+    activeMilestone &&
+    ['SUBMITTED_TO_COMMITTEE', 'IN_SESSION'].includes(activeMilestone.status);
+
+  // Vote existant de l'utilisateur courant
+  const myVote = activeMilestone?.votes?.find((v) => v.userId === user?.id);
+
+  return (
+    <>
+      <Header
+        title={project.name}
+        subtitle={`${MODEL_LABELS[project.model]} · ${TRACK_LABELS[project.trackOption]}`}
+        actions={
+          <div className="flex items-center gap-2">
+            <Link href="/dashboard/projects">
+              <Button variant="outline" size="sm"><ArrowLeft size={14} /> Retour</Button>
+            </Link>
+            {canSubmit && (
+              <Button size="sm" loading={submitting} onClick={() => submit()}>
+                <Send size={14} /> Soumettre au comité
+              </Button>
+            )}
+          </div>
+        }
+      />
+
+      <div className="flex-1 p-6 space-y-6">
+        {/* En-tête du projet */}
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-start justify-between gap-4 mb-4">
+              <div className="flex-1">
+                <div className="flex items-center gap-3 mb-2">
+                  <StatusBadge status={project.status} />
+                  <PriorityBadge priority={project.priority} />
+                </div>
+                <p className="text-slate-600 text-sm leading-relaxed">{project.description}</p>
+              </div>
+              <div className="text-right flex-shrink-0">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-8 h-8 rounded-full bg-[#2E75B6]/10 flex items-center justify-center text-[#2E75B6] text-xs font-bold">
+                    {getInitials(project.owner.fullName)}
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-slate-700">{project.owner.fullName}</p>
+                    <p className="text-xs text-slate-400">{project.owner.department}</p>
+                  </div>
+                </div>
+                {project.estimatedEndDate && (
+                  <p className="text-xs text-slate-400">
+                    Fin estimée : {formatDate(project.estimatedEndDate)}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Barre de progression */}
+            <div>
+              <div className="flex justify-between text-xs text-slate-500 mb-1">
+                <span>Avancement global</span>
+                <span className="font-semibold text-slate-700">{project.progress}%</span>
+              </div>
+              <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-[#2E75B6] to-[#3B82F6] rounded-full transition-all duration-500"
+                  style={{ width: `${project.progress}%` }}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Timeline des jalons */}
+        {project.milestones && project.milestones.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Jalons du projet</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <MilestoneTimeline milestones={project.milestones} />
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Zone de vote / résultats */}
+        {activeMilestone && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Vote du membre de comité */}
+            {canVote && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>
+                    Voter — Jalon {activeMilestone.code.replace('T_MINUS_1', 'T-1')}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-xs text-slate-500 mb-4">
+                    Comité : {COMMITTEE_LABELS[activeMilestone.committeeType]}
+                  </p>
+                  <VotePanel
+                    milestoneId={activeMilestone.id}
+                    existingVote={myVote ? { decision: myVote.decision, comment: myVote.comment ?? undefined } : undefined}
+                  />
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Résultats des votes */}
+            {(['SUBMITTED_TO_COMMITTEE', 'IN_SESSION', 'VALIDATED', 'REJECTED', 'INPUTS_REQUESTED'].includes(
+              activeMilestone.status,
+            )) && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Résultats des votes</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <VoteResults milestoneId={activeMilestone.id} />
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

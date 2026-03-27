@@ -1,0 +1,42 @@
+{
+  "name": "web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint"
+  },
+  "dependencies": {
+    "@ttmflow/shared": "workspace:*",
+    "next": "16.2.1",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "zustand": "^5.0.3",
+    "@tanstack/react-query": "^5.67.3",
+    "react-hook-form": "^7.54.2",
+    "zod": "^3.24.2",
+    "@hookform/resolvers": "^3.9.1",
+    "axios": "^1.8.4",
+    "date-fns": "^4.1.0",
+    "lucide-react": "^0.474.0",
+    "recharts": "^2.15.1",
+    "socket.io-client": "^4.8.3",
+    "sonner": "^2.0.1",
+    "clsx": "^2.1.1",
+    "tailwind-merge": "^3.0.2",
+    "class-variance-authority": "^0.7.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.1",
+    "@types/node": "^20",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}
