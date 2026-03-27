@@ -1,0 +1,390 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== ENUMS ====================
+
+enum UserRole {
+  OWNER
+  COMMITTEE_MEMBER
+  ADMIN
+  OBSERVER
+}
+
+enum ProjectModel {
+  PRODUCT
+  INFRASTRUCTURE
+  OTHERS
+}
+
+enum TrackOption {
+  FULL_TRACK
+  FAST_TRACK
+  SUPER_FAST_TRACK
+}
+
+enum MilestoneCode {
+  T_MINUS_1
+  T0
+  T1
+  T2
+  T3
+  T3C
+  T4
+}
+
+enum ProjectStatus {
+  DRAFT
+  AWAITING_DOCUMENTATION
+  SUBMITTED_TO_COMMITTEE
+  IN_SESSION
+  VALIDATED
+  REJECTED
+  INPUTS_REQUESTED
+  CLOSED
+  ARCHIVED
+}
+
+enum VoteDecision {
+  GO
+  NOGO
+  INPUTS
+}
+
+enum CommitteeType {
+  MTTM
+  COMMERCIAL
+  TECHNIQUE
+  PROJET_CAB
+  OTTM
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum NotificationType {
+  NEW_PROJECT_SUBMITTED
+  VOTE_REQUIRED
+  DECISION_MADE
+  INPUTS_REQUESTED
+  SESSION_SCHEDULED
+  SESSION_REMINDER
+  MILESTONE_OVERDUE
+  WEEKLY_SUMMARY
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+// ==================== MODELS ====================
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  fullName     String
+  function     String?
+  department   String
+  n1Name       String?
+  n1Email      String?
+  avatarUrl    String?
+  role         UserRole  @default(OWNER)
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  // Relations
+  ownedProjects         Project[]            @relation("ProjectOwner")
+  votes                 Vote[]
+  committeeMemberships  CommitteeMember[]
+  notifications         Notification[]
+  auditLogs             AuditLog[]
+  sessionParticipations SessionParticipant[]
+  deliverableComments   DeliverableComment[]
+
+  @@index([email])
+  @@index([department])
+  @@index([role])
+}
+
+model Project {
+  id               String        @id @default(cuid())
+  name             String
+  description      String        @db.Text
+  model            ProjectModel
+  trackOption      TrackOption
+  currentMilestone MilestoneCode
+  status           ProjectStatus @default(DRAFT)
+  progress         Int           @default(0)
+  priority         Priority      @default(MEDIUM)
+  estimatedEndDate DateTime?
+  actualEndDate    DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  // Relations
+  ownerId      String
+  owner        User          @relation("ProjectOwner", fields: [ownerId], references: [id])
+  milestones   Milestone[]
+  deliverables Deliverable[]
+  risks        Risk[]
+  sessions     Session[]
+
+  @@index([ownerId])
+  @@index([status])
+  @@index([model])
+  @@index([currentMilestone])
+}
+
+model Milestone {
+  id            String        @id @default(cuid())
+  code          MilestoneCode
+  status        ProjectStatus @default(DRAFT)
+  decision      VoteDecision?
+  committeeType CommitteeType
+  startedAt     DateTime?
+  completedAt   DateTime?
+  dueDate       DateTime?
+  order         Int
+  isRequired    Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  // Relations
+  projectId    String
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  votes        Vote[]
+  deliverables Deliverable[]
+  sessions     Session[]
+
+  @@unique([projectId, code])
+  @@index([projectId])
+  @@index([committeeType])
+}
+
+model Committee {
+  id            String        @id @default(cuid())
+  name          String        @unique
+  type          CommitteeType @unique
+  description   String?
+  quorumPercent Int           @default(60)
+  majorityRule  String        @default("SIMPLE")
+  isActive      Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  // Relations
+  members CommitteeMember[]
+}
+
+model CommitteeMember {
+  id          String   @id @default(cuid())
+  isPermanent Boolean  @default(true)
+  joinedAt    DateTime @default(now())
+
+  // Relations
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  committeeId String
+  committee   Committee @relation(fields: [committeeId], references: [id])
+
+  @@unique([userId, committeeId])
+}
+
+model Vote {
+  id       String       @id @default(cuid())
+  decision VoteDecision
+  comment  String?      @db.Text
+  votedAt  DateTime     @default(now())
+
+  // Relations
+  milestoneId String
+  milestone   Milestone @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+
+  @@unique([milestoneId, userId])
+  @@index([milestoneId])
+}
+
+model Deliverable {
+  id          String   @id @default(cuid())
+  title       String
+  contentHtml String?  @db.Text
+  contentJson Json?
+  version     Int      @default(1)
+  isSubmitted Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  projectId   String
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  milestoneId String?
+  milestone   Milestone? @relation(fields: [milestoneId], references: [id])
+  files       DeliverableFile[]
+  comments    DeliverableComment[]
+  versions    DeliverableVersion[]
+
+  @@index([projectId])
+  @@index([milestoneId])
+}
+
+model DeliverableFile {
+  id            String   @id @default(cuid())
+  fileName      String
+  fileUrl       String
+  fileSize      Int
+  mimeType      String
+  uploadedAt    DateTime @default(now())
+
+  // Relations
+  deliverableId String
+  deliverable   Deliverable @relation(fields: [deliverableId], references: [id], onDelete: Cascade)
+}
+
+model DeliverableVersion {
+  id          String   @id @default(cuid())
+  version     Int
+  contentHtml String?  @db.Text
+  contentJson Json?
+  createdAt   DateTime @default(now())
+
+  // Relations
+  deliverableId String
+  deliverable   Deliverable @relation(fields: [deliverableId], references: [id], onDelete: Cascade)
+}
+
+model DeliverableComment {
+  id        String   @id @default(cuid())
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+
+  // Relations
+  deliverableId String
+  deliverable   Deliverable @relation(fields: [deliverableId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+}
+
+model Session {
+  id           String    @id @default(cuid())
+  scheduledAt  DateTime
+  startedAt    DateTime?
+  endedAt      DateTime?
+  durationMin  Int       @default(60)
+  recordingUrl String?
+  pvGenerated  Boolean   @default(false)
+  pvContent    String?   @db.Text
+  inviteLink   String?   @unique
+  createdAt    DateTime  @default(now())
+
+  // Relations
+  projectId    String
+  project      Project              @relation(fields: [projectId], references: [id])
+  milestoneId  String
+  milestone    Milestone            @relation(fields: [milestoneId], references: [id])
+  participants SessionParticipant[]
+  chatMessages SessionChatMessage[]
+
+  @@index([projectId])
+  @@index([scheduledAt])
+}
+
+model SessionParticipant {
+  id          String    @id @default(cuid())
+  joinedAt    DateTime?
+  leftAt      DateTime?
+  isPresenter Boolean   @default(false)
+
+  // Relations
+  sessionId String
+  session   Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User    @relation(fields: [userId], references: [id])
+
+  @@unique([sessionId, userId])
+}
+
+model SessionChatMessage {
+  id         String   @id @default(cuid())
+  content    String   @db.Text
+  senderName String
+  senderId   String
+  sentAt     DateTime @default(now())
+
+  // Relations
+  sessionId String
+  session   Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model Risk {
+  id            String         @id @default(cuid())
+  description   String         @db.Text
+  probability   RiskLevel      @default(MEDIUM)
+  impact        RiskLevel      @default(MEDIUM)
+  mitigation    String?        @db.Text
+  status        String         @default("OPEN")
+  milestoneCode MilestoneCode?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  // Relations
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  type      NotificationType
+  title     String
+  content   String
+  isRead    Boolean          @default(false)
+  link      String?
+  createdAt DateTime         @default(now())
+
+  // Relations
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  ipAddress  String?
+  timestamp  DateTime @default(now())
+
+  // Relations
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@index([timestamp])
+}
