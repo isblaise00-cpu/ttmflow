@@ -1,8 +1,9 @@
 'use client';
 
 import { use } from 'react';
-import { ArrowLeft, Send, Archive } from 'lucide-react';
+import { ArrowLeft, Send, FileText, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Header } from '@/components/layout/Header';
 import { MilestoneTimeline } from '@/components/projects/MilestoneTimeline';
 import { StatusBadge, PriorityBadge } from '@/components/common/StatusBadge';
@@ -13,12 +14,19 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { useProject, useSubmitProject } from '@/hooks/useProjects';
 import { useAuthStore } from '@/stores/authStore';
-import { formatDate, getInitials } from '@/lib/utils';
+import { formatDate, getInitials, cn } from '@/lib/utils';
 import { COMMITTEE_LABELS, MODEL_LABELS, TRACK_LABELS } from '@/lib/constants';
 import type { Milestone } from '@ttmflow/shared';
 
+const TABS = [
+  { label: 'Vue d\'ensemble', href: (id: string) => `/dashboard/projects/${id}`, exact: true },
+  { label: 'Livrables', href: (id: string) => `/dashboard/projects/${id}/deliverables`, icon: FileText },
+  { label: 'Risques', href: (id: string) => `/dashboard/projects/${id}/risks`, icon: AlertTriangle },
+];
+
 export default function ProjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const pathname = usePathname();
   const { data: project, isLoading } = useProject(id);
   const { user } = useAuthStore();
   const { mutate: submit, isPending: submitting } = useSubmitProject(id);
@@ -61,6 +69,32 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
           </div>
         }
       />
+
+      {/* Navigation tabs */}
+      <div className="border-b border-slate-200 bg-white px-6">
+        <nav className="flex gap-1 -mb-px" aria-label="Onglets projet">
+          {TABS.map((tab) => {
+            const href = tab.href(id);
+            const isActive = tab.exact ? pathname === href : pathname.startsWith(href);
+            const Icon = tab.icon;
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={cn(
+                  'flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium border-b-2 transition-colors',
+                  isActive
+                    ? 'border-[#2E75B6] text-[#2E75B6]'
+                    : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300',
+                )}
+              >
+                {Icon && <Icon size={14} />}
+                {tab.label}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
 
       <div className="flex-1 p-6 space-y-6">
         {/* En-tête du projet */}

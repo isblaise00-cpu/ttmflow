@@ -5,6 +5,10 @@ import { AuthModule } from './auth/auth.module';
 import { ProjectsModule } from './projects/projects.module';
 import { VotesModule } from './votes/votes.module';
 import { AuditModule } from './audit/audit.module';
+import { DeliverablesModule } from './deliverables/deliverables.module';
+import { RisksModule } from './risks/risks.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { SessionsModule } from './sessions/sessions.module';
 
 @Module({
   imports: [
@@ -20,6 +24,10 @@ import { AuditModule } from './audit/audit.module';
     ProjectsModule,
     VotesModule,
     AuditModule,
+    NotificationsModule,
+    DeliverablesModule,
+    RisksModule,
+    SessionsModule,
   ],
 })
 export class AppModule {}

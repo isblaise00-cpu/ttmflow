@@ -3,11 +3,13 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
-  ConflictException,
+  Inject,
+  forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { ProjectsService } from '../projects/projects.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { CastVoteDto } from './dto/cast-vote.dto';
 import { getNextMilestone, type TrackType, type MilestoneType } from '@ttmflow/shared';
 
@@ -17,6 +19,8 @@ export class VotesService {
     private prisma: PrismaService,
     private auditService: AuditService,
     private projectsService: ProjectsService,
+    @Inject(forwardRef(() => NotificationsService))
+    private notificationsService: NotificationsService,
   ) {}
 
   async castVote(milestoneId: string, dto: CastVoteDto, userId: string) {
@@ -173,9 +177,9 @@ export class VotesService {
     if (decision === 'GO') {
       await this.applyGoDecision(milestone, milestoneId);
     } else if (decision === 'NOGO') {
-      await this.applyNogoDecision(milestone.project.id, milestoneId);
+      await this.applyNogoDecision(milestone.project, milestoneId);
     } else if (decision === 'INPUTS') {
-      await this.applyInputsDecision(milestone.project.id, milestoneId);
+      await this.applyInputsDecision(milestone.project, milestoneId);
     }
   }
 
@@ -183,7 +187,12 @@ export class VotesService {
     milestone: {
       id: string;
       code: string;
-      project: { id: string; trackOption: string; milestones: Array<{ id: string; code: string; order: number }> };
+      project: {
+        id: string;
+        trackOption: string;
+        ownerId: string;
+        milestones: Array<{ id: string; code: string; order: number }>;
+      };
     },
     milestoneId: string,
   ) {
@@ -223,6 +232,14 @@ export class VotesService {
             ]
           : []),
       ]);
+
+      // Notifier le owner du projet
+      await this.notificationsService.notifyUser(
+        milestone.project.ownerId,
+        'DECISION_MADE',
+        'Jalon validé !',
+        `Votre jalon ${milestone.code} a été validé (GO). Prochain jalon : ${nextMilestone}`,
+      );
     } else {
       // T4 validé = projet terminé (Go-To-Market)
       await this.prisma.$transaction([
@@ -239,35 +256,65 @@ export class VotesService {
           },
         }),
       ]);
+
+      // Notifier le owner : projet entièrement validé
+      await this.notificationsService.notifyUser(
+        milestone.project.ownerId,
+        'DECISION_MADE',
+        'Projet validé — Go-To-Market !',
+        `Votre projet a été entièrement validé. Félicitations !`,
+      );
     }
 
     // Recalculer la progression
     await this.projectsService.recalculateProgress(milestone.project.id);
   }
 
-  private async applyNogoDecision(projectId: string, milestoneId: string) {
+  private async applyNogoDecision(
+    project: { id: string; ownerId: string },
+    milestoneId: string,
+  ) {
     await this.prisma.$transaction([
       this.prisma.milestone.update({
         where: { id: milestoneId },
         data: { status: 'REJECTED', decision: 'NOGO' },
       }),
       this.prisma.project.update({
-        where: { id: projectId },
+        where: { id: project.id },
         data: { status: 'REJECTED' },
       }),
     ]);
+
+    // Notifier le owner du projet
+    await this.notificationsService.notifyUser(
+      project.ownerId,
+      'DECISION_MADE',
+      'Jalon rejeté — corrections nécessaires',
+      'Votre jalon a reçu une décision NOGO. Des corrections sont nécessaires avant de soumettre à nouveau.',
+    );
   }
 
-  private async applyInputsDecision(projectId: string, milestoneId: string) {
+  private async applyInputsDecision(
+    project: { id: string; ownerId: string },
+    milestoneId: string,
+  ) {
     await this.prisma.$transaction([
       this.prisma.milestone.update({
         where: { id: milestoneId },
         data: { status: 'INPUTS_REQUESTED', decision: 'INPUTS' },
       }),
       this.prisma.project.update({
-        where: { id: projectId },
+        where: { id: project.id },
         data: { status: 'INPUTS_REQUESTED' },
       }),
     ]);
+
+    // Notifier le owner du projet
+    await this.notificationsService.notifyUser(
+      project.ownerId,
+      'INPUTS_REQUESTED',
+      'Inputs demandés par le comité',
+      'Le comité a demandé des informations complémentaires sur votre jalon.',
+    );
   }
 }
