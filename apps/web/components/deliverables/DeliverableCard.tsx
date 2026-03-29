@@ -1,10 +1,20 @@
 'use client';
 
+import Image from 'next/image';
 import { FileText, Send, Edit, Clock } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/utils';
+
+export interface DeliverableFile {
+  id: string;
+  fileName: string;
+  fileUrl: string;
+  fileSize: number;
+  mimeType: string;
+  uploadedAt: string;
+}
 
 export interface Deliverable {
   id: string;
@@ -15,6 +25,7 @@ export interface Deliverable {
   createdAt: string;
   updatedAt: string;
   submittedAt?: string;
+  files?: DeliverableFile[];
 }
 
 interface DeliverableCardProps {
@@ -42,6 +53,7 @@ export function DeliverableCard({
 }: DeliverableCardProps) {
   const statusCfg = STATUS_CONFIG[deliverable.status] ?? STATUS_CONFIG.DRAFT;
   const isDraft = deliverable.status === 'DRAFT';
+  const fileCount = deliverable.files?.length ?? 0;
 
   return (
     <Card className="hover:shadow-md transition-shadow">
@@ -63,6 +75,19 @@ export function DeliverableCard({
                 <Badge variant={statusCfg.variant} className="shrink-0">
                   {statusCfg.label}
                 </Badge>
+                {/* Badge fichiers joints */}
+                {fileCount > 0 && (
+                  <span className="flex items-center gap-1 text-xs text-slate-500 shrink-0">
+                    <Image
+                      src="/icons8-fichier-joint-64.png"
+                      alt="fichier joint"
+                      width={14}
+                      height={14}
+                      className="opacity-70"
+                    />
+                    {fileCount}
+                  </span>
+                )}
               </div>
 
               <div className="flex items-center gap-1 mt-1 text-xs text-slate-400">
@@ -77,7 +102,6 @@ export function DeliverableCard({
               {deliverable.contentHtml && (
                 <div
                   className="mt-2 text-xs text-slate-500 line-clamp-2 prose prose-xs max-w-none"
-                  /* eslint-disable-next-line react/no-danger */
                   dangerouslySetInnerHTML={{ __html: deliverable.contentHtml }}
                 />
               )}
@@ -95,6 +119,15 @@ export function DeliverableCard({
               >
                 <Edit size={14} />
                 <span className="hidden sm:inline">Éditer</span>
+                {fileCount > 0 && (
+                  <Image
+                    src="/icons8-fichier-joint-64.png"
+                    alt="fichiers joints"
+                    width={14}
+                    height={14}
+                    className="opacity-60 ml-0.5"
+                  />
+                )}
               </Button>
             )}
             {onSubmit && isDraft && (

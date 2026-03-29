@@ -1,6 +1,7 @@
 'use client';
 
 import { use, useState, useRef } from 'react';
+import NextImage from 'next/image';
 import { Plus, X, FileText, Paperclip, Trash2, Download, Send } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Button } from '@/components/ui/button';
@@ -58,8 +59,16 @@ function FileAttachments({
 
   return (
     <div className="space-y-2">
+      {/* En-tête : compteur + bouton */}
       <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-slate-700">
+        <p className="text-sm font-medium text-slate-700 flex items-center gap-1.5">
+          <NextImage
+            src="/icons8-fichier-joint-64.png"
+            alt="fichiers joints"
+            width={16}
+            height={16}
+            className="opacity-70"
+          />
           Fichiers joints ({files.length})
         </p>
         <Button
@@ -84,12 +93,19 @@ function FileAttachments({
         />
       </div>
 
+      {/* Liste des fichiers */}
       {files.length > 0 && (
         <div className="divide-y divide-slate-100 border border-slate-100 rounded-md overflow-hidden">
           {files.map((f) => (
             <div key={f.id} className="flex items-center justify-between px-3 py-2 hover:bg-slate-50">
               <div className="flex items-center gap-2 min-w-0">
-                <FileText size={14} className="text-slate-400 flex-shrink-0" />
+                <NextImage
+                  src="/icons8-fichier-joint-64.png"
+                  alt="fichier"
+                  width={16}
+                  height={16}
+                  className="flex-shrink-0 opacity-70"
+                />
                 <span className="text-sm text-slate-700 truncate">{f.fileName}</span>
                 <Badge variant="default" className="text-xs shrink-0">{formatFileSize(f.fileSize)}</Badge>
               </div>

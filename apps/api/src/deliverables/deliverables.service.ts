@@ -41,6 +41,7 @@ export class DeliverablesService {
       orderBy: { createdAt: 'asc' },
       include: {
         milestone: { select: { id: true, code: true } },
+        files: { orderBy: { uploadedAt: 'desc' } },
         _count: { select: { files: true, comments: true, versions: true } },
       },
     });
