@@ -127,6 +127,13 @@ export default function DeliverablesPage({ params }: { params: Promise<{ id: str
 
   const [editorState, setEditorState] = useState<EditorState | null>(null);
 
+  // Livrable courant depuis la query live (rafraîchi après upload de fichier)
+  const liveDeliverable = editorState?.deliverable
+    ? (deliverables as (Deliverable & { files?: AttachedFile[] })[]).find(
+        (d) => d.id === editorState.deliverable!.id,
+      )
+    : undefined;
+
   const { mutate: update, isPending: updating } = useUpdateDeliverable(
     projectId,
     editorState?.deliverable?.id ?? '',
@@ -230,7 +237,7 @@ export default function DeliverablesPage({ params }: { params: Promise<{ id: str
                 <FileAttachments
                   projectId={projectId}
                   deliverableId={editorState.deliverable.id}
-                  files={(editorState.deliverable as Deliverable & { files?: AttachedFile[] }).files ?? []}
+                  files={liveDeliverable?.files ?? []}
                 />
               )}
               {editorState.mode === 'create' && (
