@@ -1,4 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { unlink } from 'fs/promises';
+import { join } from 'path';
 import { PrismaService } from '../prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CreateDeliverableDto } from './dto/create-deliverable.dto';
@@ -150,5 +152,54 @@ export class DeliverablesService {
       where: { deliverableId: id },
       orderBy: { version: 'desc' },
     });
+  }
+
+  async attachFile(id: string, file: Express.Multer.File, userId: string) {
+    const deliverable = await this.prisma.deliverable.findUnique({ where: { id } });
+    if (!deliverable) throw new NotFoundException('Livrable non trouvé');
+
+    const fileUrl = `/api/deliverables/uploads/${file.filename}`;
+
+    const attached = await this.prisma.deliverableFile.create({
+      data: {
+        deliverableId: id,
+        fileName: file.originalname,
+        fileUrl,
+        fileSize: file.size,
+        mimeType: file.mimetype,
+      },
+    });
+
+    await this.auditService.log({
+      userId,
+      action: 'ATTACH_FILE',
+      entityType: 'Deliverable',
+      entityId: id,
+      details: { fileName: file.originalname } as Record<string, unknown>,
+    });
+
+    return attached;
+  }
+
+  async deleteFile(fileId: string, userId: string) {
+    const file = await this.prisma.deliverableFile.findUnique({ where: { id: fileId } });
+    if (!file) throw new NotFoundException('Fichier non trouvé');
+
+    // Supprimer le fichier physique
+    const filename = file.fileUrl.split('/').pop()!;
+    const filepath = join(process.cwd(), 'uploads', 'deliverables', filename);
+    await unlink(filepath).catch(() => null);
+
+    await this.prisma.deliverableFile.delete({ where: { id: fileId } });
+
+    await this.auditService.log({
+      userId,
+      action: 'DELETE_FILE',
+      entityType: 'DeliverableFile',
+      entityId: fileId,
+      details: { fileName: file.fileName } as Record<string, unknown>,
+    });
+
+    return { deleted: true };
   }
 }

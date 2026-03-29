@@ -1,11 +1,12 @@
 'use client';
 
-import { use, useState } from 'react';
-import { Plus, X, FileText } from 'lucide-react';
+import { use, useState, useRef } from 'react';
+import { Plus, X, FileText, Paperclip, Trash2, Download, Send } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { DeliverableCard, type Deliverable } from '@/components/deliverables/DeliverableCard';
 import { DeliverableEditor } from '@/components/deliverables/DeliverableEditor';
@@ -14,7 +15,10 @@ import {
   useCreateDeliverable,
   useUpdateDeliverable,
   useSubmitDeliverable,
+  useUploadDeliverableFile,
+  useDeleteDeliverableFile,
 } from '@/hooks/useDeliverables';
+import { formatDate } from '@/lib/utils';
 
 interface EditorState {
   mode: 'create' | 'edit';
@@ -24,19 +28,111 @@ interface EditorState {
   contentJson: object;
 }
 
+interface AttachedFile {
+  id: string;
+  fileName: string;
+  fileUrl: string;
+  fileSize: number;
+  mimeType: string;
+  uploadedAt: string;
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} o`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} Ko`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
+}
+
+function FileAttachments({
+  projectId,
+  deliverableId,
+  files,
+}: {
+  projectId: string;
+  deliverableId: string;
+  files: AttachedFile[];
+}) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { mutate: upload, isPending: uploading } = useUploadDeliverableFile(projectId, deliverableId);
+  const { mutate: deleteFile } = useDeleteDeliverableFile(projectId, deliverableId);
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-medium text-slate-700">
+          Fichiers joints ({files.length})
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          loading={uploading}
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <Paperclip size={13} />
+          Joindre un fichier
+        </Button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) upload(file);
+            e.target.value = '';
+          }}
+        />
+      </div>
+
+      {files.length > 0 && (
+        <div className="divide-y divide-slate-100 border border-slate-100 rounded-md overflow-hidden">
+          {files.map((f) => (
+            <div key={f.id} className="flex items-center justify-between px-3 py-2 hover:bg-slate-50">
+              <div className="flex items-center gap-2 min-w-0">
+                <FileText size={14} className="text-slate-400 flex-shrink-0" />
+                <span className="text-sm text-slate-700 truncate">{f.fileName}</span>
+                <Badge variant="default" className="text-xs shrink-0">{formatFileSize(f.fileSize)}</Badge>
+              </div>
+              <div className="flex items-center gap-1 flex-shrink-0">
+                <a
+                  href={`http://localhost:3001${f.fileUrl}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-1.5 rounded hover:bg-slate-100 text-slate-500 transition-colors"
+                  title="Télécharger"
+                >
+                  <Download size={13} />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => deleteFile(f.id)}
+                  className="p-1.5 rounded hover:bg-red-50 text-slate-400 hover:text-red-500 transition-colors"
+                  title="Supprimer"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function DeliverablesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: projectId } = use(params);
   const { data: deliverables = [], isLoading } = useDeliverables(projectId);
   const { mutate: create, isPending: creating } = useCreateDeliverable(projectId);
-  const { mutate: submitDeliverable, isPending: submitting } = useSubmitDeliverable('');
 
   const [editorState, setEditorState] = useState<EditorState | null>(null);
 
-  // Hooks d'update/submit individuels — on les déclare dynamiquement via closures dans handlers
   const { mutate: update, isPending: updating } = useUpdateDeliverable(
+    projectId,
     editorState?.deliverable?.id ?? '',
   );
   const { mutate: submit, isPending: submitPending } = useSubmitDeliverable(
+    projectId,
     editorState?.deliverable?.id ?? '',
   );
 
@@ -70,17 +166,6 @@ export default function DeliverablesPage({ params }: { params: Promise<{ id: str
     } else {
       update(payload, { onSuccess: closeEditor });
     }
-  }
-
-  function handleSubmitDeliverable(deliverable: Deliverable) {
-    // Ouvrir pour édition puis soumettre, ou soumettre directement
-    setEditorState({
-      mode: 'edit',
-      deliverable,
-      title: deliverable.title,
-      contentHtml: deliverable.contentHtml ?? '',
-      contentJson: {},
-    });
   }
 
   if (isLoading) return <LoadingSpinner />;
@@ -129,25 +214,34 @@ export default function DeliverablesPage({ params }: { params: Promise<{ id: str
 
               <div>
                 <label className="text-sm font-medium text-slate-700 mb-2 block">
-                  Contenu
+                  Contenu — supporte le texte enrichi, images (coller ou bouton), liens
                 </label>
                 <DeliverableEditor
                   content={editorState.contentHtml}
                   onChange={(html, json) =>
-                    setEditorState((s) =>
-                      s ? { ...s, contentHtml: html, contentJson: json } : s,
-                    )
+                    setEditorState((s) => s ? { ...s, contentHtml: html, contentJson: json } : s)
                   }
                   editable
                 />
               </div>
 
+              {/* Fichiers joints — disponibles uniquement en mode édition (après création) */}
+              {editorState.mode === 'edit' && editorState.deliverable && (
+                <FileAttachments
+                  projectId={projectId}
+                  deliverableId={editorState.deliverable.id}
+                  files={(editorState.deliverable as Deliverable & { files?: AttachedFile[] }).files ?? []}
+                />
+              )}
+              {editorState.mode === 'create' && (
+                <p className="text-xs text-slate-400">
+                  Enregistrez d'abord le brouillon pour pouvoir joindre des fichiers.
+                </p>
+              )}
+
               <div className="flex items-center justify-between pt-2">
                 <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={closeEditor}
-                  >
+                  <Button variant="outline" onClick={closeEditor}>
                     Annuler
                   </Button>
                   <Button
@@ -165,7 +259,8 @@ export default function DeliverablesPage({ params }: { params: Promise<{ id: str
                     onClick={() => submit()}
                     disabled={!editorState.title.trim()}
                   >
-                    Soumettre
+                    <Send size={14} />
+                    Soumettre au comité
                   </Button>
                 )}
               </div>
@@ -195,8 +290,7 @@ export default function DeliverablesPage({ params }: { params: Promise<{ id: str
                 key={deliverable.id}
                 deliverable={deliverable}
                 onEdit={openEdit}
-                onSubmit={handleSubmitDeliverable}
-                submitting={submitting}
+                onSubmit={(d) => openEdit(d)}
               />
             ))}
           </div>

@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
-import { DeliverablesController } from './deliverables.controller';
+import { DeliverablesController, DeliverableStandaloneController } from './deliverables.controller';
 import { DeliverablesService } from './deliverables.service';
 import { AuditModule } from '../audit/audit.module';
 
 @Module({
   imports: [AuditModule],
-  controllers: [DeliverablesController],
+  controllers: [DeliverablesController, DeliverableStandaloneController],
   providers: [DeliverablesService],
   exports: [DeliverablesService],
 })
