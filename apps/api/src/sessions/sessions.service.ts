@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -48,7 +48,7 @@ export class SessionsService {
         scheduledAt: new Date(dto.scheduledAt),
         durationMin: dto.durationMinutes ?? 60,
         meetingUrl: dto.meetingUrl,
-        inviteLink: uuidv4(),
+        inviteLink: randomUUID(),
         ...(dto.projectId ? { projectId: dto.projectId } : {}),
         ...(dto.milestoneId ? { milestoneId: dto.milestoneId } : {}),
       },
