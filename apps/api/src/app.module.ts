@@ -9,6 +9,7 @@ import { DeliverablesModule } from './deliverables/deliverables.module';
 import { RisksModule } from './risks/risks.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { SessionsModule } from './sessions/sessions.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { SessionsModule } from './sessions/sessions.module';
     DeliverablesModule,
     RisksModule,
     SessionsModule,
+    AdminModule,
   ],
 })
 export class AppModule {}
