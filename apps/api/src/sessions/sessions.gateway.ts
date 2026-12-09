@@ -32,6 +32,22 @@ interface LiveVotePayload {
   comment?: string;
 }
 
+interface WebRtcSignalPayload {
+  sessionId: string;
+  targetSocketId: string;
+  data: unknown;
+}
+
+interface ScreenShareStartPayload {
+  sessionId: string;
+  sharerSocketId: string;
+  sharerName: string;
+}
+
+interface ScreenShareStopPayload {
+  sessionId: string;
+}
+
 @WebSocketGateway({ cors: true, namespace: '/sessions' })
 export class SessionsGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
@@ -174,6 +190,74 @@ export class SessionsGateway
     this.server.to(sessionId).emit('new-message', messageData);
 
     return { event: 'message-sent' };
+  }
+
+  /** WebRTC signaling — relay offer/answer/ICE to a specific peer */
+  @SubscribeMessage('webrtc-offer')
+  handleWebRtcOffer(
+    @MessageBody() payload: WebRtcSignalPayload,
+    @ConnectedSocket() client: Socket,
+  ) {
+    this.server.to(payload.targetSocketId).emit('webrtc-offer', {
+      ...payload,
+      fromSocketId: client.id,
+    });
+  }
+
+  @SubscribeMessage('webrtc-answer')
+  handleWebRtcAnswer(
+    @MessageBody() payload: WebRtcSignalPayload,
+    @ConnectedSocket() client: Socket,
+  ) {
+    this.server.to(payload.targetSocketId).emit('webrtc-answer', {
+      ...payload,
+      fromSocketId: client.id,
+    });
+  }
+
+  @SubscribeMessage('webrtc-ice')
+  handleWebRtcIce(
+    @MessageBody() payload: WebRtcSignalPayload,
+    @ConnectedSocket() client: Socket,
+  ) {
+    this.server.to(payload.targetSocketId).emit('webrtc-ice', {
+      ...payload,
+      fromSocketId: client.id,
+    });
+  }
+
+  /** Notify room that a participant started screen sharing */
+  @SubscribeMessage('screen-share-start')
+  handleScreenShareStart(
+    @MessageBody() payload: ScreenShareStartPayload,
+    @ConnectedSocket() client: Socket,
+  ) {
+    // Broadcast to others in the room (not the sharer)
+    client.to(payload.sessionId).emit('screen-share-start', {
+      sharerSocketId: client.id,
+      sharerName: payload.sharerName,
+    });
+    // Return own socket id so client can use it for WebRTC targeting
+    return { event: 'screen-share-started', socketId: client.id };
+  }
+
+  /** Notify room that screen sharing stopped */
+  @SubscribeMessage('screen-share-stop')
+  handleScreenShareStop(
+    @MessageBody() payload: ScreenShareStopPayload,
+    @ConnectedSocket() client: Socket,
+  ) {
+    client.to(payload.sessionId).emit('screen-share-stop', { sharerSocketId: client.id });
+    return { event: 'screen-share-stopped' };
+  }
+
+  /** When a new participant joins, broadcast their socket id to the sharer so they can send an offer */
+  @SubscribeMessage('request-screen')
+  handleRequestScreen(
+    @MessageBody() payload: { sessionId: string; sharerSocketId: string },
+    @ConnectedSocket() client: Socket,
+  ) {
+    this.server.to(payload.sharerSocketId).emit('new-viewer', { viewerSocketId: client.id });
   }
 
   @SubscribeMessage('live-vote')

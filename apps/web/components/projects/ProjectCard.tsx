@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Calendar, ArrowRight } from 'lucide-react';
+import { Calendar, CalendarDays } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { StatusBadge, PriorityBadge } from '@/components/common/StatusBadge';
 import { TRACK_LABELS, MODEL_LABELS } from '@/lib/constants';
@@ -12,8 +12,25 @@ const MILESTONE_LABELS_MAP: Record<string, string> = {
   T_MINUS_1: 'T-1', T0: 'T0', T1: 'T1', T2: 'T2', T3: 'T3', T3C: 'T3C', T4: 'T4',
 };
 
-export function ProjectCard({ project }: { project: Project }) {
+export function ProjectCard({
+  project,
+  onScheduleSession,
+}: {
+  project: Project;
+  onScheduleSession?: (project: Project) => void;
+}) {
   return (
+    <div className="relative group/wrap">
+      {onScheduleSession && (
+        <button
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); onScheduleSession(project); }}
+          title="Fixer une TTM Live Session"
+          className="absolute top-2 right-2 z-10 flex items-center gap-1 px-2 py-1 rounded-lg bg-[#2E75B6] text-white text-[10px] font-semibold shadow hover:bg-[#1B3A5C] transition-colors opacity-0 group-hover/wrap:opacity-100"
+        >
+          <CalendarDays size={11} />
+          Session Live
+        </button>
+      )}
     <Link href={`/dashboard/projects/${project.id}`}>
       <Card className="hover:shadow-md transition-shadow cursor-pointer group">
         <CardContent className="p-5">
@@ -70,5 +87,6 @@ export function ProjectCard({ project }: { project: Project }) {
         </CardContent>
       </Card>
     </Link>
+    </div>
   );
 }

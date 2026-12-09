@@ -1,0 +1,23 @@
+{
+  "name": "ttmflow-docs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scripts de génération de la présentation TTMFlow (captures + PPTX)",
+  "scripts": {
+    "capture": "ts-node capture-screenshots.ts",
+    "annotate": "ts-node annotate-screenshots.ts",
+    "pptx": "ts-node generate-pptx.ts",
+    "all": "ts-node capture-screenshots.ts && ts-node annotate-screenshots.ts && ts-node generate-pptx.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "5.22.0",
+    "pptxgenjs": "^3.12.0",
+    "puppeteer": "^24.0.0",
+    "sharp": "^0.33.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.7",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.3"
+  }
+}

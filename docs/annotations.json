@@ -1,0 +1,80 @@
+{
+  "_comment": "Annotations par capture. x/y en pixels, basés sur viewport 1440x900 (les images font 2880x1800 — multipliées x2 par deviceScaleFactor). Les coordonnées sont exprimées sur le viewport logique 1440x900.",
+  "02_dashboard_owner.png": {
+    "annotations": [
+      { "type": "circle", "x": 1340, "y": 60, "radius": 38, "label": "1" },
+      { "type": "circle", "x": 540, "y": 240, "radius": 60, "label": "2" },
+      { "type": "circle", "x": 540, "y": 440, "radius": 90, "label": "3" }
+    ]
+  },
+  "13_bouton_nouveau.png": {
+    "annotations": [
+      { "type": "circle", "x": 1340, "y": 60, "radius": 42, "label": "1" }
+    ]
+  },
+  "03_creation_ttm.png": {
+    "annotations": [
+      { "type": "circle", "x": 460, "y": 320, "radius": 42, "label": "1" },
+      { "type": "circle", "x": 460, "y": 480, "radius": 60, "label": "2" }
+    ]
+  },
+  "04_detail_projet.png": {
+    "annotations": [
+      { "type": "circle", "x": 540, "y": 130, "radius": 80, "label": "1" },
+      { "type": "circle", "x": 540, "y": 380, "radius": 90, "label": "2" }
+    ]
+  },
+  "05_espace_comite.png": {
+    "annotations": [
+      { "type": "circle", "x": 540, "y": 220, "radius": 80, "label": "1" },
+      { "type": "circle", "x": 1320, "y": 220, "radius": 30, "label": "2" }
+    ]
+  },
+  "06_vote_panel.png": {
+    "annotations": [
+      { "type": "circle", "x": 1100, "y": 460, "radius": 70, "label": "1" }
+    ]
+  },
+  "21_bouton_soumettre.png": {
+    "annotations": [
+      { "type": "circle", "x": 1340, "y": 60, "radius": 50, "label": "1" }
+    ]
+  },
+  "22_statut_soumis.png": {
+    "annotations": [
+      { "type": "circle", "x": 360, "y": 130, "radius": 50, "label": "1" }
+    ]
+  },
+  "31_dashboard_comite.png": {
+    "annotations": [
+      { "type": "circle", "x": 540, "y": 220, "radius": 70, "label": "1" },
+      { "type": "circle", "x": 1100, "y": 220, "radius": 40, "label": "2" }
+    ]
+  },
+  "32_bouton_examiner.png": {
+    "annotations": [
+      { "type": "circle", "x": 1340, "y": 220, "radius": 30, "label": "1" }
+    ]
+  },
+  "34_vote_go.png": {
+    "annotations": [
+      { "type": "circle", "x": 1080, "y": 460, "radius": 50, "label": "1" }
+    ]
+  },
+  "35_vote_nogo.png": {
+    "annotations": [
+      { "type": "circle", "x": 1180, "y": 460, "radius": 50, "label": "1" },
+      { "type": "circle", "x": 1100, "y": 600, "radius": 70, "label": "2" }
+    ]
+  },
+  "36_vote_inputs.png": {
+    "annotations": [
+      { "type": "circle", "x": 1280, "y": 460, "radius": 50, "label": "1" }
+    ]
+  },
+  "37_resultats_votes.png": {
+    "annotations": [
+      { "type": "circle", "x": 1100, "y": 460, "radius": 100, "label": "1" }
+    ]
+  }
+}

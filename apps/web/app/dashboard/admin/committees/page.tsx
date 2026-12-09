@@ -21,13 +21,17 @@ interface UserMembership {
 export default function AdminCommitteesPage() {
   const qc = useQueryClient();
 
-  const { data: committees = [], isLoading: loadingC } = useQuery<Committee[]>({
+  const { data: committees = [], isLoading: loadingC, isError: errC } = useQuery<Committee[]>({
     queryKey: ['admin-committees'],
     queryFn: () => api.get('/admin/committees').then((r) => r.data.data),
+    staleTime: 0,
+    refetchOnMount: true,
   });
-  const { data: users = [], isLoading: loadingU } = useQuery<UserMembership[]>({
+  const { data: users = [], isLoading: loadingU, isError: errU } = useQuery<UserMembership[]>({
     queryKey: ['admin-committees-users'],
     queryFn: () => api.get('/admin/committees/users').then((r) => r.data.data),
+    staleTime: 0,
+    refetchOnMount: true,
   });
 
   // Etat local des cases à cocher : { userId -> Set<committeeId> }
@@ -58,6 +62,7 @@ export default function AdminCommitteesPage() {
   });
 
   if (loadingC || loadingU) return <LoadingSpinner />;
+  if (errC || errU) return <div className="p-6 text-red-500">Erreur de chargement — vérifiez que l'API est démarrée et reconnectez-vous.</div>;
 
   return (
     <>

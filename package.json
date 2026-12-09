@@ -14,11 +14,23 @@
     "db:studio": "pnpm --filter api prisma studio"
   },
   "devDependencies": {
+    "pptxgenjs": "^4.0.1",
+    "puppeteer": "^24.42.0",
+    "sharp": "^0.34.5",
     "turbo": "^2.3.3",
     "typescript": "^5.7.2"
   },
   "workspaces": [
     "apps/*",
     "packages/*"
-  ]
+  ],
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "prisma",
+      "puppeteer",
+      "sharp"
+    ]
+  }
 }

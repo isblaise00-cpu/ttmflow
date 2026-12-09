@@ -1,7 +1,6 @@
 import {
   Injectable,
   NotFoundException,
-  ForbiddenException,
   BadRequestException,
   Inject,
   forwardRef,
@@ -39,19 +38,6 @@ export class VotesService {
       throw new BadRequestException('Ce jalon n\'est pas en attente de vote');
     }
 
-    // Vérifier que l'utilisateur est membre du comité responsable
-    const membership = await this.prisma.committeeMember.findFirst({
-      where: {
-        userId,
-        committee: { type: milestone.committeeType },
-      },
-    });
-
-    if (!membership) {
-      throw new ForbiddenException(
-        `Vous n'êtes pas membre du comité ${milestone.committeeType}`,
-      );
-    }
 
     // Un seul vote par membre par jalon (upsert)
     const existingVote = await this.prisma.vote.findUnique({
@@ -125,7 +111,7 @@ export class VotesService {
     });
 
     const totalMembers = committee?.members.length || 0;
-    const quorumPercent = committee?.quorumPercent || 60;
+    const quorumPercent = milestone.quorumPercent ?? committee?.quorumPercent ?? 60;
     const quorumNeeded = Math.ceil((totalMembers * quorumPercent) / 100);
 
     const goCount = milestone.votes.filter((v) => v.decision === 'GO').length;
@@ -152,6 +138,7 @@ export class VotesService {
       nogo: nogoCount,
       inputs: inputsCount,
       totalMembers,
+      quorumPercent,
       quorumNeeded,
       quorumReached,
       currentDecision,

@@ -7,6 +7,8 @@ import { ProjectsService } from './projects.service';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @ApiTags('Projets')
@@ -76,5 +78,17 @@ export class ProjectsController {
     @CurrentUser() user: { id: string; role: string },
   ) {
     return this.projectsService.archive(id, user.id, user.role);
+  }
+
+  @Patch('milestones/:milestoneId/quorum')
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  @ApiOperation({ summary: 'Ajuster le quorum d\'un jalon (admin seulement)' })
+  updateMilestoneQuorum(
+    @Param('milestoneId') milestoneId: string,
+    @Body('quorumPercent') quorumPercent: number,
+    @CurrentUser() user: { id: string },
+  ) {
+    return this.projectsService.updateMilestoneQuorum(milestoneId, quorumPercent, user.id);
   }
 }

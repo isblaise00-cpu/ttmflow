@@ -45,6 +45,7 @@ export interface User {
   n1Email?: string;
   avatarUrl?: string;
   role: UserRole;
+  committeeTypes?: CommitteeType[];
   isActive: boolean;
   lastLoginAt?: string;
   createdAt: string;
@@ -85,6 +86,7 @@ export interface Milestone {
   dueDate?: string;
   order: number;
   isRequired: boolean;
+  quorumPercent?: number;
   projectId: string;
   votes?: Vote[];
   createdAt: string;

@@ -1,7 +1,7 @@
 'use client';
 
-import { use } from 'react';
-import { ArrowLeft, Send, FileText, AlertTriangle } from 'lucide-react';
+import { use, useState } from 'react';
+import { ArrowLeft, Send, FileText, AlertTriangle, CalendarDays, Percent } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Header } from '@/components/layout/Header';
@@ -12,8 +12,10 @@ import { VoteResults } from '@/components/committee/VoteResults';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
-import { useProject, useSubmitProject } from '@/hooks/useProjects';
+import { useProject, useSubmitProject, useUpdateMilestoneQuorum } from '@/hooks/useProjects';
+import { useVoteSummary } from '@/hooks/useVoting';
 import { useAuthStore } from '@/stores/authStore';
+import { ScheduleSessionModal } from '@/components/sessions/ScheduleSessionModal';
 import { formatDate, getInitials, cn } from '@/lib/utils';
 import { COMMITTEE_LABELS, MODEL_LABELS, TRACK_LABELS } from '@/lib/constants';
 import type { Milestone } from '@ttmflow/shared';
@@ -30,6 +32,22 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   const { data: project, isLoading } = useProject(id);
   const { user } = useAuthStore();
   const { mutate: submit, isPending: submitting } = useSubmitProject(id);
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+
+  // Quorum — hooks must come before early returns
+  const isAdmin = user?.role === 'ADMIN';
+  const [editingQuorum, setEditingQuorum] = useState(false);
+  const [quorumInput, setQuorumInput] = useState('');
+
+  const activeMilestoneId = project?.milestones?.find(
+    (m: Milestone) => m.code === project.currentMilestone,
+  )?.id ?? '';
+
+  const { mutate: updateQuorum, isPending: savingQuorum } = useUpdateMilestoneQuorum(
+    activeMilestoneId,
+    id,
+  );
+  const { data: voteSummary } = useVoteSummary(activeMilestoneId);
 
   if (isLoading) return <LoadingSpinner />;
   if (!project) return <div className="p-6 text-slate-500">Projet non trouvé.</div>;
@@ -42,7 +60,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     (m: Milestone) => m.code === project.currentMilestone,
   );
 
-  const canSubmit = isOwner && ['DRAFT', 'INPUTS_REQUESTED'].includes(project.status);
+  const canSubmit = isOwner && ['DRAFT', 'AWAITING_DOCUMENTATION', 'INPUTS_REQUESTED'].includes(project.status);
   const canVote =
     isCommitteeMember &&
     activeMilestone &&
@@ -53,6 +71,12 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
 
   return (
     <>
+      {showScheduleModal && (
+        <ScheduleSessionModal
+          project={project}
+          onClose={() => setShowScheduleModal(false)}
+        />
+      )}
       <Header
         title={project.name}
         subtitle={`${MODEL_LABELS[project.model]} · ${TRACK_LABELS[project.trackOption]}`}
@@ -61,6 +85,11 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             <Link href="/dashboard/projects">
               <Button variant="outline" size="sm"><ArrowLeft size={14} /> Retour</Button>
             </Link>
+            {user?.role === 'ADMIN' && (
+              <Button variant="outline" size="sm" onClick={() => setShowScheduleModal(true)}>
+                <CalendarDays size={14} /> Fixer une session Live
+              </Button>
+            )}
             {canSubmit && (
               <Button size="sm" loading={submitting} onClick={() => submit()}>
                 <Send size={14} /> Soumettre au comité
@@ -150,6 +179,101 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             </CardHeader>
             <CardContent>
               <MilestoneTimeline milestones={project.milestones} />
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Quorum du jalon actif */}
+        {activeMilestone && (
+          <Card>
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2 text-sm">
+                  <Percent size={14} className="text-[#2E75B6]" />
+                  Quorum requis — Jalon {activeMilestone.code.replace('T_MINUS_1', 'T-1')}
+                </CardTitle>
+                {isAdmin && !editingQuorum && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setQuorumInput(String(activeMilestone.quorumPercent ?? voteSummary?.quorumPercent ?? 60));
+                      setEditingQuorum(true);
+                    }}
+                  >
+                    Modifier
+                  </Button>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent>
+              {editingQuorum ? (
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min={1}
+                      max={100}
+                      value={quorumInput}
+                      onChange={(e) => setQuorumInput(e.target.value)}
+                      className="w-20 border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#3B82F6]"
+                    />
+                    <span className="text-sm text-slate-500">% des membres du comité</span>
+                  </div>
+                  <Button
+                    size="sm"
+                    loading={savingQuorum}
+                    onClick={() => {
+                      const v = parseInt(quorumInput, 10);
+                      if (v >= 1 && v <= 100) {
+                        updateQuorum(v, { onSuccess: () => setEditingQuorum(false) });
+                      }
+                    }}
+                  >
+                    Enregistrer
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => setEditingQuorum(false)}>
+                    Annuler
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-6">
+                  <div className="text-center">
+                    <p className="text-2xl font-black text-[#2E75B6]">
+                      {activeMilestone.quorumPercent ?? voteSummary?.quorumPercent ?? 60}%
+                    </p>
+                    <p className="text-xs text-slate-400">du comité requis</p>
+                  </div>
+                  {voteSummary && (
+                    <>
+                      <div className="text-center">
+                        <p className="text-2xl font-black text-slate-700">{voteSummary.quorumNeeded}</p>
+                        <p className="text-xs text-slate-400">vote{voteSummary.quorumNeeded > 1 ? 's' : ''} minimum</p>
+                      </div>
+                      <div className="text-center">
+                        <p className={cn('text-2xl font-black', voteSummary.quorumReached ? 'text-green-600' : 'text-orange-500')}>
+                          {voteSummary.total}/{voteSummary.quorumNeeded}
+                        </p>
+                        <p className="text-xs text-slate-400">{voteSummary.quorumReached ? 'Quorum atteint ✓' : 'En attente'}</p>
+                      </div>
+                      <div className="flex-1">
+                        <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                          <div
+                            className={cn('h-full rounded-full transition-all duration-500', voteSummary.quorumReached ? 'bg-green-500' : 'bg-[#2E75B6]')}
+                            style={{ width: `${voteSummary.quorumNeeded > 0 ? Math.min((voteSummary.total / voteSummary.quorumNeeded) * 100, 100) : 0}%` }}
+                          />
+                        </div>
+                        <p className="text-xs text-slate-400 mt-1">
+                          {voteSummary.totalMembers} membre{voteSummary.totalMembers > 1 ? 's' : ''} dans le comité ·{' '}
+                          <span className="text-green-600 font-medium">{voteSummary.go} GO</span> ·{' '}
+                          <span className="text-red-500 font-medium">{voteSummary.nogo} NO GO</span> ·{' '}
+                          <span className="text-orange-500 font-medium">{voteSummary.inputs} INPUTS</span>
+                        </p>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
             </CardContent>
           </Card>
         )}

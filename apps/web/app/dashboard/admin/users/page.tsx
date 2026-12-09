@@ -119,13 +119,16 @@ function CommitteeDropdown({ user, allCommittees, onClose }: {
 
 export default function AdminUsersPage() {
   const qc = useQueryClient();
-  const { data: users = [], isLoading } = useQuery<User[]>({
+  const { data: users = [], isLoading, isError } = useQuery<User[]>({
     queryKey: ['admin-users'],
     queryFn: () => api.get('/admin/users').then((r) => r.data.data),
+    staleTime: 0,
+    refetchOnMount: true,
   });
   const { data: committees = [] } = useQuery<Committee[]>({
     queryKey: ['admin-committees-list'],
     queryFn: () => api.get('/admin/committees').then((r) => r.data.data),
+    staleTime: 0,
   });
 
   const [search, setSearch] = useState('');
@@ -144,6 +147,7 @@ export default function AdminUsersPage() {
   );
 
   if (isLoading) return <LoadingSpinner />;
+  if (isError) return <div className="p-6 text-red-500">Erreur de chargement — vérifiez que l'API est démarrée et reconnectez-vous.</div>;
 
   return (
     <>

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TTMFlow — Tutoriel interactif</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--primary:#1B3A5C;--secondary:#2E75B6;--accent:#3B82F6;--red:#DC2626;--bg:#F8FAFC;--card:#FFFFFF;--text:#1E293B;--muted:#64748B;--border:#E2E8F0;--radius:12px;--shadow:0 1px 3px rgba(0,0,0,.08)}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+a{color:var(--secondary);text-decoration:none}
+
+/* NAV */
+.topbar{background:var(--primary);padding:0 24px;display:flex;align-items:center;height:56px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.topbar .logo{color:#fff;font-weight:800;font-size:20px;margin-right:32px;letter-spacing:-.5px}
+.topbar .logo span{color:var(--accent)}
+.tabs{display:flex;gap:4px}
+.tabs button{background:none;border:none;color:rgba(255,255,255,.6);padding:8px 16px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;border-radius:8px 8px 0 0;transition:.2s}
+.tabs button:hover{color:#fff;background:rgba(255,255,255,.08)}
+.tabs button.active{color:#fff;background:rgba(255,255,255,.12);border-bottom:2px solid var(--accent)}
+
+/* MAIN */
+.container{max-width:1100px;margin:0 auto;padding:32px 20px}
+
+/* ACCUEIL */
+.welcome h1{font-size:32px;font-weight:800;color:var(--primary);margin-bottom:8px}
+.welcome p{color:var(--muted);font-size:16px;margin-bottom:32px}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;margin-bottom:40px}
+.role-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:28px;cursor:pointer;transition:.2s;box-shadow:var(--shadow)}
+.role-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.1);border-color:var(--accent)}
+.role-card .icon{width:48px;height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:16px}
+.role-card h3{font-size:18px;font-weight:700;margin-bottom:6px;color:var(--primary)}
+.role-card p{font-size:13px;color:var(--muted)}
+.glossary{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:28px;box-shadow:var(--shadow)}
+.glossary h2{font-size:18px;font-weight:700;color:var(--primary);margin-bottom:16px}
+.glossary dl{display:grid;grid-template-columns:140px 1fr;gap:8px 16px;font-size:14px}
+.glossary dt{font-weight:700;color:var(--secondary)}
+.glossary dd{color:var(--muted)}
+
+/* GUIDE */
+.guide{display:none}
+.guide.active{display:block}
+
+/* PROGRESS BAR */
+.progress-bar{display:flex;align-items:center;gap:4px;margin-bottom:28px;flex-wrap:wrap}
+.progress-bar .dot{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;cursor:pointer;border:2px solid var(--border);color:var(--muted);background:var(--card);transition:.2s}
+.progress-bar .dot.done{background:var(--secondary);color:#fff;border-color:var(--secondary)}
+.progress-bar .dot.current{background:var(--accent);color:#fff;border-color:var(--accent);transform:scale(1.15)}
+.progress-bar .line{flex:1;min-width:8px;max-width:24px;height:2px;background:var(--border)}
+.progress-bar .line.done{background:var(--secondary)}
+
+/* STEP CARD */
+.step-viewport{overflow:hidden;position:relative}
+.step-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px;transition:transform .3s ease,opacity .3s ease}
+.step-card h2{font-size:22px;font-weight:700;color:var(--primary);margin-bottom:16px}
+.step-content{display:flex;gap:28px;align-items:flex-start}
+@media(max-width:768px){.step-content{flex-direction:column}}
+.step-img-wrap{flex:1;min-width:0}
+.step-img-wrap img{width:100%;border-radius:8px;border:1px solid var(--border);cursor:zoom-in;transition:.2s}
+.step-img-wrap img:hover{box-shadow:0 4px 20px rgba(0,0,0,.12)}
+.step-placeholder{width:100%;aspect-ratio:16/9;background:var(--bg);border:2px dashed var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;text-align:center;padding:20px}
+.step-legends{width:320px;flex-shrink:0}
+@media(max-width:768px){.step-legends{width:100%}}
+.step-legends ul{list-style:none;padding:0}
+.step-legends li{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;font-size:14px;color:var(--text)}
+.step-legends .num{width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+
+/* NAV BUTTONS */
+.step-nav{display:flex;justify-content:space-between;margin-top:24px}
+.step-nav button{padding:10px 24px;border:none;border-radius:8px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:.2s}
+.btn-prev{background:var(--bg);color:var(--muted);border:1px solid var(--border)}
+.btn-prev:hover{background:var(--border)}
+.btn-next{background:var(--accent);color:#fff}
+.btn-next:hover{background:var(--secondary)}
+
+/* OVERLAY ZOOM */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:200;cursor:zoom-out;justify-content:center;align-items:center;padding:20px}
+.overlay.show{display:flex}
+.overlay img{max-width:95vw;max-height:95vh;border-radius:8px;box-shadow:0 0 40px rgba(0,0,0,.5)}
+
+/* FOOTER */
+footer{text-align:center;padding:32px 20px;color:var(--muted);font-size:13px;border-top:1px solid var(--border);margin-top:48px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">TTM<span>Flow</span></div>
+  <div class="tabs" id="tabs">
+    <button class="active" data-tab="accueil">Accueil</button>
+    <button data-tab="owner">Guide Owner</button>
+    <button data-tab="comite">Guide Comit&eacute;</button>
+    <button data-tab="admin">Guide Admin</button>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- ACCUEIL -->
+<div class="guide active" id="tab-accueil">
+  <div class="welcome">
+    <h1>Bienvenue sur TTMFlow</h1>
+    <p>Plateforme de pilotage intelligent du Time-To-Market. Choisissez votre guide pour d&eacute;marrer.</p>
+  </div>
+  <div class="card-grid">
+    <div class="role-card" onclick="switchTab('owner')">
+      <div class="icon" style="background:#EFF6FF;color:var(--secondary)">&#128188;</div>
+      <h3>Guide Owner</h3>
+      <p>Cr&eacute;ez, documentez et soumettez vos projets TTM au comit&eacute; de validation. 13 &eacute;tapes.</p>
+    </div>
+    <div class="role-card" onclick="switchTab('comite')">
+      <div class="icon" style="background:#FEF3C7;color:#D97706">&#9989;</div>
+      <h3>Guide Comit&eacute;</h3>
+      <p>Examinez les projets soumis et votez GO, NO GO ou INPUTS. 9 &eacute;tapes.</p>
+    </div>
+    <div class="role-card" onclick="switchTab('admin')">
+      <div class="icon" style="background:#F1F5F9;color:var(--primary)">&#9881;</div>
+      <h3>Guide Admin</h3>
+      <p>G&eacute;rez les utilisateurs, les comit&eacute;s et les param&egrave;tres syst&egrave;me. 5 &eacute;tapes.</p>
+    </div>
+  </div>
+  <div class="glossary">
+    <h2>Glossaire visuel</h2>
+    <dl>
+      <dt>TTM</dt><dd>Time-To-Market &mdash; D&eacute;lai entre la conception d&rsquo;un produit et sa mise sur le march&eacute;.</dd>
+      <dt>Jalon (T-1&hellip;T4)</dt><dd>Point de contr&ocirc;le dans le cycle de vie du projet, valid&eacute; par un comit&eacute;.</dd>
+      <dt>GO / NOGO</dt><dd>D&eacute;cision du comit&eacute; : approuver ou refuser le passage au jalon suivant.</dd>
+      <dt>INPUTS</dt><dd>Demande d&rsquo;informations compl&eacute;mentaires avant de voter.</dd>
+      <dt>Track</dt><dd>Full Track (6 jalons), Fast Track (4), Super Fast Track (3).</dd>
+      <dt>Quorum</dt><dd>Pourcentage minimum de votes requis pour valider un jalon.</dd>
+    </dl>
+  </div>
+</div>
+
+<!-- GUIDE OWNER -->
+<div class="guide" id="tab-owner"></div>
+
+<!-- GUIDE COMITÉ -->
+<div class="guide" id="tab-comite"></div>
+
+<!-- GUIDE ADMIN -->
+<div class="guide" id="tab-admin"></div>
+
+</div>
+
+<!-- OVERLAY ZOOM -->
+<div class="overlay" id="overlay" onclick="closeOverlay()">
+  <img id="overlay-img" src="" alt="Zoom">
+</div>
+
+<footer>TTMFlow &copy; 2026 &mdash; Qlluscom Import Export</footer>
+
+<script>
+const IMG_BASE = '../screenshots/annotated/';
+
+const GUIDES = {
+  owner: [
+    { img:'01_login', title:'Acc\u00e9der \u00e0 TTMFlow', legends:['Ouvrez votre navigateur','Acc\u00e9dez \u00e0 l\u2019URL de votre instance TTMFlow'] },
+    { img:'02_login_filled', title:'Se connecter', legends:['Saisissez votre adresse email','Saisissez votre mot de passe','Cliquez sur \u00ab Se connecter \u00bb'] },
+    { img:'03_dashboard', title:'Tableau de bord', legends:['Sidebar de navigation (acc\u00e8s rapide)','Cartes de statistiques globales','Liste de vos projets r\u00e9cents'] },
+    { img:'04_nouveau_bouton', title:'Cr\u00e9er un projet', legends:['Cliquez sur le bouton \u00ab Nouveau projet \u00bb en haut \u00e0 droite'] },
+    { img:'05_form_creation', title:'Remplir le formulaire', legends:['Nom du projet','Description d\u00e9taill\u00e9e','S\u00e9lectionnez Mod\u00e8le et Track','V\u00e9rifiez les jalons g\u00e9n\u00e9r\u00e9s automatiquement'] },
+    { img:'06_projet_detail', title:'Vue d\u00e9taill\u00e9e du projet', legends:['Statut et priorit\u00e9 du projet','Barre d\u2019avancement globale'] },
+    { img:'07_timeline', title:'Timeline des jalons', legends:['Visualisez la progression T-1 \u2192 T4','Chaque jalon indique son comit\u00e9 responsable'] },
+    { img:'08_livrables', title:'G\u00e9rer les livrables', legends:['Liste des livrables requis pour le jalon en cours','Cliquez pour \u00e9diter chaque livrable'] },
+    { img:'09_editeur', title:'R\u00e9diger un livrable', legends:['\u00c9diteur de texte riche (titres, listes, tableaux)','Enregistrement automatique'] },
+    { img:'10_upload', title:'Joindre des fichiers', legends:['Glissez-d\u00e9posez ou cliquez pour s\u00e9lectionner','Formats accept\u00e9s : PDF, DOCX, XLSX, images (max 50 MB)'] },
+    { img:'11_soumettre', title:'Soumettre au comit\u00e9', legends:['V\u00e9rifiez que tous les livrables sont compl\u00e9t\u00e9s','Cliquez \u00ab Soumettre au comit\u00e9 \u00bb'] },
+    { img:'12_notifications', title:'Suivre les notifications', legends:['Recevez les retours du comit\u00e9','GO \u2192 jalon suivant, INPUTS \u2192 compl\u00e9ter'] },
+    { img:'27_resultats_votes', title:'Consulter les r\u00e9sultats', legends:['Quorum atteint ou en attente','D\u00e9tail des votes GO / NO GO / INPUTS'] },
+  ],
+  comite: [
+    { img:'20_comite_dashboard', title:'Espace Comit\u00e9', legends:['Liste des projets soumis \u00e0 votre comit\u00e9'] },
+    { img:'21_examiner', title:'Examiner un projet', legends:['Consultez les d\u00e9tails complets','V\u00e9rifiez le statut et la priorit\u00e9'] },
+    { img:'22_livrables_comite', title:'Consulter les livrables', legends:['Lisez chaque livrable soumis par le Owner','T\u00e9l\u00e9chargez les pi\u00e8ces jointes si n\u00e9cessaire'] },
+    { img:'23_vote_panel', title:'Panneau de vote', legends:['Bouton GO \u2014 Approuver le passage au jalon suivant','Bouton NO GO \u2014 Refuser','Bouton INPUTS \u2014 Demander des compl\u00e9ments'] },
+    { img:'24_vote_go', title:'Voter GO', legends:['S\u00e9lectionnez GO','Ajoutez un commentaire optionnel','Validez votre vote'] },
+    { img:'25_vote_nogo', title:'Voter NO GO', legends:['S\u00e9lectionnez NO GO','Justifiez obligatoirement votre refus'] },
+    { img:'26_vote_inputs', title:'Voter INPUTS', legends:['S\u00e9lectionnez INPUTS','D\u00e9taillez les informations manquantes'] },
+    { img:'27_resultats_votes', title:'R\u00e9sultats des votes', legends:['Suivi du quorum en temps r\u00e9el','D\u00e9cision finale automatique'] },
+    { img:'30_session_lobby', title:'Sessions TTM Live', legends:['Participez aux sessions de comit\u00e9 en direct','Chat et partage d\u2019\u00e9cran int\u00e9gr\u00e9s'] },
+  ],
+  admin: [
+    { img:'03_dashboard', title:'Tableau de bord Admin', legends:['Vue globale de tous les projets','Statistiques d\u2019ensemble'] },
+    { img:'40_admin_users', title:'Gestion des utilisateurs', legends:['Cr\u00e9ez, modifiez ou d\u00e9sactivez des comptes','Attribuez les r\u00f4les : Owner, Comit\u00e9, Admin, Observateur'] },
+    { img:'41_admin_comites', title:'Configuration des comit\u00e9s', legends:['D\u00e9finissez les comit\u00e9s (MTTM, Commercial, Technique\u2026)','Affectez les membres \u00e0 chaque comit\u00e9'] },
+    { img:'35_analytics', title:'Analytics & KPI', legends:['KPI globaux : projets, taux de validation, progression','Graphiques de r\u00e9partition par mod\u00e8le et statut'] },
+    { img:'36_charts', title:'Graphiques d\u00e9taill\u00e9s', legends:['R\u00e9partition des projets par mod\u00e8le','Progression moyenne par track'] },
+  ],
+};
+
+let currentSteps = {};
+Object.keys(GUIDES).forEach(k => currentSteps[k] = 0);
+
+function switchTab(tab) {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.guide').forEach(g => g.classList.toggle('active', g.id === 'tab-' + tab));
+  if (GUIDES[tab] && !document.querySelector('#tab-' + tab + ' .step-card')) renderGuide(tab);
+}
+
+function renderGuide(guideKey) {
+  const container = document.getElementById('tab-' + guideKey);
+  const steps = GUIDES[guideKey];
+  container.innerHTML = `
+    <div class="progress-bar" id="pb-${guideKey}"></div>
+    <div class="step-viewport"><div class="step-card" id="sc-${guideKey}"></div></div>
+    <div class="step-nav">
+      <button class="btn-prev" onclick="nav('${guideKey}',-1)">&larr; Pr&eacute;c&eacute;dent</button>
+      <button class="btn-next" onclick="nav('${guideKey}',1)">Suivant &rarr;</button>
+    </div>`;
+  renderStep(guideKey);
+}
+
+function renderStep(guideKey) {
+  const idx = currentSteps[guideKey];
+  const steps = GUIDES[guideKey];
+  const step = steps[idx];
+
+  // Progress bar
+  const pb = document.getElementById('pb-' + guideKey);
+  pb.innerHTML = steps.map((s, i) => {
+    const cls = i < idx ? 'dot done' : i === idx ? 'dot current' : 'dot';
+    const line = i < steps.length - 1 ? `<div class="line${i < idx ? ' done' : ''}"></div>` : '';
+    return `<div class="${cls}" onclick="currentSteps['${guideKey}']=${i};renderStep('${guideKey}')">${i + 1}</div>${line}`;
+  }).join('');
+
+  // Step content
+  const sc = document.getElementById('sc-' + guideKey);
+  const imgSrc = IMG_BASE + step.img + '.png';
+  const legendsHtml = step.legends.map((l, i) => `<li><span class="num">${i + 1}</span><span>${l}</span></li>`).join('');
+
+  sc.innerHTML = `
+    <h2>\u00c9tape ${idx + 1}/${steps.length} &mdash; ${step.title}</h2>
+    <div class="step-content">
+      <div class="step-img-wrap">
+        <img src="${imgSrc}" alt="${step.title}" onclick="zoomImage(this.src)" onerror="this.outerHTML='<div class=step-placeholder>Capture \u00e0 venir &mdash; ${step.img}</div>'">
+      </div>
+      <div class="step-legends"><ul>${legendsHtml}</ul></div>
+    </div>`;
+}
+
+function nav(guideKey, dir) {
+  const steps = GUIDES[guideKey];
+  const next = currentSteps[guideKey] + dir;
+  if (next < 0 || next >= steps.length) return;
+  currentSteps[guideKey] = next;
+  renderStep(guideKey);
+}
+
+function zoomImage(src) {
+  document.getElementById('overlay-img').src = src;
+  document.getElementById('overlay').classList.add('show');
+}
+function closeOverlay() {
+  document.getElementById('overlay').classList.remove('show');
+}
+
+document.getElementById('tabs').addEventListener('click', e => {
+  if (e.target.dataset.tab) switchTab(e.target.dataset.tab);
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeOverlay();
+});
+</script>
+</body>
+</html>

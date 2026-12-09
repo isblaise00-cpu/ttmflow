@@ -78,4 +78,14 @@ export class SessionsController {
   generatePv(@Param('id') id: string) {
     return this.sessionsService.generatePv(id);
   }
+
+  @Post(':id/chat')
+  @ApiOperation({ summary: 'Envoyer un message de chat' })
+  sendChat(
+    @Param('id') id: string,
+    @Body() body: { content: string },
+    @CurrentUser() user: { id: string; fullName: string },
+  ) {
+    return this.sessionsService.sendChat(id, body.content, user.id, user.fullName);
+  }
 }

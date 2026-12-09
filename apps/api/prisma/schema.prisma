@@ -165,6 +165,7 @@ model Milestone {
   dueDate       DateTime?
   order         Int
   isRequired    Boolean       @default(true)
+  quorumPercent Int?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 

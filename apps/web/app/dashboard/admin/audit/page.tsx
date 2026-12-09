@@ -40,10 +40,12 @@ export default function AdminAuditPage() {
   const [search, setSearch] = useState('');
   const [entityFilter, setEntityFilter] = useState('');
 
-  const { data: logs = [], isLoading } = useQuery<AuditLog[]>({
+  const { data: logs = [], isLoading, isError } = useQuery<AuditLog[]>({
     queryKey: ['admin-audit'],
     queryFn: () => api.get('/admin/audit?limit=500').then((r) => r.data.data),
     refetchInterval: 30000,
+    staleTime: 0,
+    refetchOnMount: true,
   });
 
   const filtered = logs.filter((l) => {
@@ -61,6 +63,7 @@ export default function AdminAuditPage() {
   const entityTypes = [...new Set(logs.map((l) => l.entityType))].sort();
 
   if (isLoading) return <LoadingSpinner />;
+  if (isError) return <div className="p-6 text-red-500">Erreur de chargement — vérifiez que l'API est démarrée et reconnectez-vous.</div>;
 
   return (
     <>

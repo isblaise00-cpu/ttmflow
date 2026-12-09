@@ -1,15 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useProjects } from '@/hooks/useProjects';
+import { useAuthStore } from '@/stores/authStore';
 import { Header } from '@/components/layout/Header';
 import { ProjectCard } from '@/components/projects/ProjectCard';
+import { ScheduleSessionModal } from '@/components/sessions/ScheduleSessionModal';
 import { EmptyState } from '@/components/common/EmptyState';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
+import type { Project } from '@ttmflow/shared';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'Tous les statuts' },
@@ -32,6 +35,9 @@ const MODEL_OPTIONS = [
 export default function ProjectsPage() {
   const [status, setStatus] = useState('');
   const [model, setModel] = useState('');
+  const [schedulingProject, setSchedulingProject] = useState<Project | null>(null);
+  const { user } = useAuthStore();
+  const isAdmin = user?.role === 'ADMIN';
 
   const { data, isLoading } = useProjects({
     ...(status && { status }),
@@ -42,6 +48,12 @@ export default function ProjectsPage() {
 
   return (
     <>
+      {schedulingProject && (
+        <ScheduleSessionModal
+          project={schedulingProject}
+          onClose={() => setSchedulingProject(null)}
+        />
+      )}
       <Header
         title="Mes projets"
         subtitle={`${data?.total ?? 0} projet${(data?.total ?? 0) > 1 ? 's' : ''} au total`}
@@ -85,7 +97,11 @@ export default function ProjectsPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {projects.map((project) => (
-              <ProjectCard key={project.id} project={project} />
+              <ProjectCard
+                key={project.id}
+                project={project}
+                onScheduleSession={isAdmin ? setSchedulingProject : undefined}
+              />
             ))}
           </div>
         )}

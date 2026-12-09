@@ -3,18 +3,20 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  LayoutDashboard, FolderKanban, Users, BarChart3,
-  Settings, LogOut, CheckSquare, ChevronRight,
+  LayoutDashboard, FolderKanban, BarChart3,
+  Settings, LogOut, CheckSquare, ChevronRight, CalendarDays,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import { useAuth } from '@/hooks/useAuth';
 import { getInitials } from '@/lib/utils';
+import { LiveSessionButton } from '@/components/sessions/LiveSessionButton';
 
 const navItems = [
   { label: 'Tableau de bord', href: '/dashboard', icon: LayoutDashboard, roles: ['OWNER', 'COMMITTEE_MEMBER', 'ADMIN', 'OBSERVER'] },
   { label: 'Mes projets', href: '/dashboard/projects', icon: FolderKanban, roles: ['OWNER', 'ADMIN'] },
   { label: 'Comité', href: '/dashboard/committee', icon: CheckSquare, roles: ['COMMITTEE_MEMBER', 'ADMIN'] },
+  { label: 'Sessions TTM', href: '/dashboard/sessions', icon: CalendarDays, roles: ['COMMITTEE_MEMBER', 'ADMIN'] },
   { label: 'Analytiques', href: '/dashboard/analytics', icon: BarChart3, roles: ['ADMIN', 'OBSERVER'] },
   { label: 'Administration', href: '/dashboard/admin', icon: Settings, roles: ['ADMIN'] },
 ];
@@ -62,6 +64,11 @@ export function Sidebar() {
           );
         })}
       </nav>
+
+      {/* TTM Live Session */}
+      <div className="border-t border-white/10 pt-2">
+        <LiveSessionButton />
+      </div>
 
       {/* Profil utilisateur */}
       <div className="px-3 py-4 border-t border-white/10">

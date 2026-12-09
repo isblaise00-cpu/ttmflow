@@ -32,3 +32,12 @@ apps/api/prisma/migrations/*.sql.bak
 
 # Test coverage
 coverage/
+
+# Fichiers uploadés par les utilisateurs (ne pas versionner)
+apps/api/uploads/
+
+# Fichiers temporaires
+package_tmp.json
+
+# Claude Code (mémoire locale)
+.claude/

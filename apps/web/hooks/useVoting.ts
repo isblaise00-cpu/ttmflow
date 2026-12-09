@@ -29,6 +29,8 @@ export function useCastVote(milestoneId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['votes', milestoneId] });
       qc.invalidateQueries({ queryKey: ['vote-summary', milestoneId] });
+      // Invalider projet (singular) ET liste — un GO change le statut du projet en base
+      qc.invalidateQueries({ queryKey: ['project'] });
       qc.invalidateQueries({ queryKey: ['projects'] });
       toast.success('Vote enregistré !');
     },

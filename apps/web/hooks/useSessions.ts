@@ -97,3 +97,44 @@ export function useDeleteSession() {
     onError: (err: Error) => toast.error(err.message || 'Erreur lors de la suppression'),
   });
 }
+
+export function useJoinSession(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post(`/sessions/${id}/join`).then((r) => r.data.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['session', id] });
+    },
+  });
+}
+
+export function useSendChat(sessionId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (content: string) =>
+      api.post(`/sessions/${sessionId}/chat`, { content }).then((r) => r.data.data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['session', sessionId] });
+    },
+  });
+}
+
+/** Session active = IN_PROGRESS ou SCHEDULED dans les 15 prochaines minutes */
+export function useActiveSession() {
+  return useQuery({
+    queryKey: ['sessions-active'],
+    queryFn: () => api.get('/sessions').then((r) => {
+      const sessions: Array<{ id: string; status: string; scheduledAt: string; title: string; projectName?: string; milestoneName?: string; milestone?: { code: string; committeeType: string }; project?: { name: string; owner?: { fullName: string } } }> = r.data.data ?? [];
+      const now = Date.now();
+      return sessions.find((s) => {
+        if (s.status === 'IN_PROGRESS') return true;
+        if (s.status === 'SCHEDULED') {
+          const diff = new Date(s.scheduledAt).getTime() - now;
+          return diff >= 0 && diff <= 15 * 60 * 1000;
+        }
+        return false;
+      }) ?? null;
+    }),
+    refetchInterval: 30000,
+  });
+}

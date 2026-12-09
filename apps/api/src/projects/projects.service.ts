@@ -187,8 +187,8 @@ export class ProjectsService {
 
     if (!project) throw new NotFoundException('Projet non trouvé');
     if (project.ownerId !== userId) throw new ForbiddenException('Accès refusé');
-    if (!['DRAFT', 'INPUTS_REQUESTED'].includes(project.status)) {
-      throw new BadRequestException('Ce projet est déjà soumis');
+    if (!['DRAFT', 'AWAITING_DOCUMENTATION', 'INPUTS_REQUESTED'].includes(project.status)) {
+      throw new BadRequestException('Ce projet ne peut pas être soumis dans son état actuel');
     }
 
     const currentMilestone = project.milestones.find(
@@ -262,5 +262,25 @@ export class ProjectsService {
       where: { id: projectId },
       data: { progress },
     });
+  }
+
+  async updateMilestoneQuorum(milestoneId: string, quorumPercent: number, userId: string) {
+    const milestone = await this.prisma.milestone.findUnique({ where: { id: milestoneId } });
+    if (!milestone) throw new NotFoundException('Jalon non trouvé');
+    if (quorumPercent < 1 || quorumPercent > 100) {
+      throw new BadRequestException('Le quorum doit être entre 1 et 100%');
+    }
+    const updated = await this.prisma.milestone.update({
+      where: { id: milestoneId },
+      data: { quorumPercent },
+    });
+    await this.auditService.log({
+      userId,
+      action: 'UPDATE_MILESTONE_QUORUM',
+      entityType: 'Milestone',
+      entityId: milestoneId,
+      details: { quorumPercent } as Record<string, unknown>,
+    });
+    return updated;
   }
 }

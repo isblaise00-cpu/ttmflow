@@ -44,7 +44,11 @@ api.interceptors.response.use(
       }
     }
 
-    return Promise.reject(error);
+    // Extraire le message d'erreur du corps de la réponse serveur
+    const serverMessage =
+      (error.response?.data as { message?: string })?.message ||
+      error.message;
+    return Promise.reject(new Error(serverMessage));
   },
 );
 

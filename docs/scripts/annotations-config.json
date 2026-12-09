@@ -1,0 +1,97 @@
+{
+  "01_login": [
+    { "type": "label", "x": 720, "y": 280, "text": "Formulaire de connexion TTMFlow" }
+  ],
+  "02_login_filled": [
+    { "type": "number", "x": 620, "y": 385, "number": 1 },
+    { "type": "number", "x": 620, "y": 450, "number": 2 },
+    { "type": "number", "x": 720, "y": 520, "number": 3 },
+    { "type": "arrow", "x1": 640, "y1": 385, "x2": 680, "y2": 385 },
+    { "type": "arrow", "x1": 640, "y1": 450, "x2": 680, "y2": 450 }
+  ],
+  "03_dashboard": [
+    { "type": "number", "x": 128, "y": 30, "number": 1 },
+    { "type": "label", "x": 128, "y": 55, "text": "Sidebar" },
+    { "type": "number", "x": 850, "y": 30, "number": 2 },
+    { "type": "label", "x": 850, "y": 55, "text": "Statistiques" },
+    { "type": "number", "x": 850, "y": 300, "number": 3 },
+    { "type": "label", "x": 850, "y": 325, "text": "Projets récents" }
+  ],
+  "04_nouveau_bouton": [
+    { "type": "circle", "x": 1350, "y": 50, "radius": 55 },
+    { "type": "number", "x": 1350, "y": 10, "number": 1 },
+    { "type": "arrow", "x1": 1250, "y1": 50, "x2": 1295, "y2": 50 }
+  ],
+  "05_form_creation": [
+    { "type": "number", "x": 310, "y": 190, "number": 1 },
+    { "type": "label", "x": 350, "y": 190, "text": "Nom du projet" },
+    { "type": "number", "x": 310, "y": 310, "number": 2 },
+    { "type": "label", "x": 350, "y": 310, "text": "Description" },
+    { "type": "number", "x": 310, "y": 530, "number": 3 },
+    { "type": "label", "x": 350, "y": 530, "text": "Modele et Track" },
+    { "type": "number", "x": 1150, "y": 190, "number": 4 },
+    { "type": "label", "x": 1190, "y": 190, "text": "Jalons générés" }
+  ],
+  "06_projet_detail": [
+    { "type": "number", "x": 310, "y": 120, "number": 1 },
+    { "type": "label", "x": 350, "y": 120, "text": "Statut et Priorite" },
+    { "type": "number", "x": 310, "y": 220, "number": 2 },
+    { "type": "label", "x": 350, "y": 220, "text": "Barre d avancement" }
+  ],
+  "07_timeline": [
+    { "type": "number", "x": 310, "y": 330, "number": 1 },
+    { "type": "label", "x": 350, "y": 330, "text": "Timeline des jalons" }
+  ],
+  "08_livrables": [
+    { "type": "number", "x": 310, "y": 170, "number": 1 },
+    { "type": "label", "x": 350, "y": 170, "text": "Liste des livrables" }
+  ],
+  "11_soumettre": [
+    { "type": "circle", "x": 1320, "y": 50, "radius": 60 },
+    { "type": "number", "x": 1320, "y": -5, "number": 1 },
+    { "type": "label", "x": 1150, "y": -5, "text": "Soumettre au comité" }
+  ],
+  "20_comite_dashboard": [
+    { "type": "number", "x": 310, "y": 120, "number": 1 },
+    { "type": "label", "x": 350, "y": 120, "text": "Projets en attente" }
+  ],
+  "21_examiner": [
+    { "type": "number", "x": 310, "y": 120, "number": 1 },
+    { "type": "label", "x": 350, "y": 120, "text": "Vue détaillée du projet" }
+  ],
+  "23_vote_panel": [
+    { "type": "number", "x": 440, "y": 520, "number": 1 },
+    { "type": "circle", "x": 440, "y": 570, "radius": 50 },
+    { "type": "label", "x": 440, "y": 630, "text": "GO" },
+    { "type": "number", "x": 590, "y": 520, "number": 2 },
+    { "type": "circle", "x": 590, "y": 570, "radius": 50 },
+    { "type": "label", "x": 590, "y": 630, "text": "NO GO" },
+    { "type": "number", "x": 740, "y": 520, "number": 3 },
+    { "type": "circle", "x": 740, "y": 570, "radius": 50 },
+    { "type": "label", "x": 740, "y": 630, "text": "INPUTS" }
+  ],
+  "24_vote_go": [
+    { "type": "circle", "x": 440, "y": 570, "radius": 55 },
+    { "type": "number", "x": 440, "y": 510, "number": 1 }
+  ],
+  "26_vote_inputs": [
+    { "type": "circle", "x": 740, "y": 570, "radius": 55 },
+    { "type": "number", "x": 740, "y": 510, "number": 1 },
+    { "type": "number", "x": 320, "y": 660, "number": 2 },
+    { "type": "label", "x": 360, "y": 660, "text": "Commentaire justificatif" }
+  ],
+  "35_analytics": [
+    { "type": "number", "x": 310, "y": 120, "number": 1 },
+    { "type": "label", "x": 350, "y": 120, "text": "KPI globaux" },
+    { "type": "number", "x": 310, "y": 330, "number": 2 },
+    { "type": "label", "x": 350, "y": 330, "text": "Graphiques" }
+  ],
+  "40_admin_users": [
+    { "type": "number", "x": 310, "y": 120, "number": 1 },
+    { "type": "label", "x": 350, "y": 120, "text": "Gestion des utilisateurs" }
+  ],
+  "41_admin_comites": [
+    { "type": "number", "x": 310, "y": 120, "number": 1 },
+    { "type": "label", "x": 350, "y": 120, "text": "Configuration des comités" }
+  ]
+}

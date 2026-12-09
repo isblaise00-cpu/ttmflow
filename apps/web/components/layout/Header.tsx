@@ -2,7 +2,8 @@
 
 import { Bell } from 'lucide-react';
 import { useNotificationStore } from '@/stores/notificationStore';
-import { cn } from '@/lib/utils';
+import { useAuthStore } from '@/stores/authStore';
+import { cn, getInitials } from '@/lib/utils';
 
 interface HeaderProps {
   title: string;
@@ -12,6 +13,7 @@ interface HeaderProps {
 
 export function Header({ title, subtitle, actions }: HeaderProps) {
   const { unreadCount } = useNotificationStore();
+  const { user } = useAuthStore();
 
   return (
     <div className="flex items-center justify-between px-6 py-4 bg-white border-b border-slate-200 sticky top-0 z-10">
@@ -32,6 +34,17 @@ export function Header({ title, subtitle, actions }: HeaderProps) {
             </span>
           )}
         </button>
+        {user && (
+          <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
+            <div className="w-8 h-8 rounded-full bg-[#2E75B6] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+              {getInitials(user.fullName)}
+            </div>
+            <div className="hidden sm:block">
+              <p className="text-sm font-medium text-slate-700 leading-tight">{user.fullName}</p>
+              <p className="text-xs text-slate-400 leading-tight">{user.department}</p>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

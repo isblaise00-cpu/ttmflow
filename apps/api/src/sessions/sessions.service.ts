@@ -33,12 +33,26 @@ export class SessionsService {
       });
       if (!milestone) throw new NotFoundException('Jalon non trouvé');
 
-      // Notify committee members
+      const dateStr = new Date(dto.scheduledAt).toLocaleString('fr-FR', {
+        day: '2-digit', month: 'long', year: 'numeric',
+        hour: '2-digit', minute: '2-digit',
+      });
+      const body = `Session TTM planifiée pour le projet "${milestone.project.name}" — Jalon ${milestone.code} le ${dateStr}`;
+
+      // Notifier les membres du comité concerné
       await this.notificationsService.notifyCommittee(
         milestone.committeeType as CommitteeType,
         'SESSION_SCHEDULED',
-        'Nouvelle session planifiée',
-        `Session "${dto.title}" pour le projet "${milestone.project.name}" — Jalon ${milestone.code}`,
+        'Session TTM Live planifiée',
+        body,
+      );
+
+      // Notifier le porteur du projet
+      await this.notificationsService.notifyUser(
+        milestone.project.ownerId,
+        'SESSION_SCHEDULED',
+        'Session TTM Live planifiée pour votre projet',
+        body,
       );
     }
 
@@ -88,7 +102,7 @@ export class SessionsService {
     const session = await this.prisma.session.findUnique({
       where: { id },
       include: {
-        project: { select: { id: true, name: true, model: true, trackOption: true } },
+        project: { select: { id: true, name: true, model: true, trackOption: true, owner: { select: { id: true, fullName: true } } } },
         milestone: { select: { id: true, code: true, committeeType: true, decision: true } },
         participants: {
           include: {
@@ -235,6 +249,14 @@ Résumé : GO: ${goCount} | NOGO: ${nogoCount} | INPUTS: ${inputsCount}
 Décision finale : ${session.milestone?.decision ?? 'En attente'}
 
 Généré par TTMFlow le ${new Date().toLocaleString('fr-FR')}`.trim();
+  }
+
+  async sendChat(id: string, content: string, senderId: string, senderName: string) {
+    const session = await this.prisma.session.findUnique({ where: { id } });
+    if (!session) throw new NotFoundException('Session non trouvée');
+    return this.prisma.sessionChatMessage.create({
+      data: { sessionId: id, content, senderId, senderName },
+    });
   }
 
   /** Shape raw Prisma session into API response with computed status */

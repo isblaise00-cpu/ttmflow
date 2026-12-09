@@ -56,11 +56,16 @@ export class AuthService {
     });
 
     const tokens = await this.generateTokens(user.id, user.email, user.role);
-    return { user: this.sanitizeUser(user), tokens };
+    return { user: this.sanitizeUser({ ...user, committeeMemberships: [] }), tokens };
   }
 
   async login(dto: LoginDto, ipAddress?: string) {
-    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    const user = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+      include: {
+        committeeMemberships: { include: { committee: { select: { type: true } } } },
+      },
+    });
 
     if (!user || !user.isActive) {
       throw new UnauthorizedException('Email ou mot de passe incorrect');
@@ -124,10 +129,12 @@ export class AuthService {
         isActive: true,
         lastLoginAt: true,
         createdAt: true,
+        committeeMemberships: { include: { committee: { select: { type: true } } } },
       },
     });
     if (!user) throw new UnauthorizedException('Utilisateur non trouvé');
-    return user;
+    const { committeeMemberships, ...rest } = user;
+    return { ...rest, committeeTypes: committeeMemberships.map((m) => m.committee.type) };
   }
 
   private async generateTokens(userId: string, email: string, role: string) {
@@ -151,7 +158,11 @@ export class AuthService {
     return { accessToken, refreshToken };
   }
 
-  private sanitizeUser(user: { id: string; email: string; firstName: string; lastName: string; fullName: string; department: string; role: string; avatarUrl: string | null }) {
+  private sanitizeUser(user: {
+    id: string; email: string; firstName: string; lastName: string; fullName: string;
+    department: string; role: string; avatarUrl: string | null;
+    committeeMemberships?: { committee: { type: string } }[];
+  }) {
     return {
       id: user.id,
       email: user.email,
@@ -161,6 +172,7 @@ export class AuthService {
       department: user.department,
       role: user.role,
       avatarUrl: user.avatarUrl,
+      committeeTypes: user.committeeMemberships?.map((m) => m.committee.type) ?? [],
     };
   }
 }
