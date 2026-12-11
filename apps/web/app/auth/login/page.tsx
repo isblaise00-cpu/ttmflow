@@ -89,15 +89,6 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {/* Comptes de démo */}
-        <div className="mt-6 bg-white/10 rounded-xl p-4">
-          <p className="text-white/70 text-xs font-medium mb-2">Comptes de démonstration :</p>
-          <div className="space-y-1 text-xs text-white/50">
-            <p>Admin : admin@ttmflow.com / Admin123!</p>
-            <p>Owner : owner@ttmflow.com / Owner123!</p>
-            <p>Comité : mttm1@ttmflow.com / Member123!</p>
-          </div>
-        </div>
       </div>
     </div>
   );
